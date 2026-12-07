@@ -534,7 +534,7 @@ export class Capstone6ResilientContainerPlatformStack extends cdk.Stack {
     });
 
     const workerScaling = workerService.autoScaleTaskCount({
-      minCapacity: 0,
+      minCapacity: 1,
       maxCapacity: 10,
     });
 
