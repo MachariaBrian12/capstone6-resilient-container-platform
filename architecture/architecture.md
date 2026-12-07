@@ -29,3 +29,21 @@ The platform uses an Amazon VPC spanning two Availability Zones. The Application
 ## Observability
 
 CloudWatch collects application logs and ECS metrics.
+
+## Architecture diagram
+
+```mermaid
+flowchart TD
+    U[Customers] --> ALB[Application Load Balancer]
+    ALB --> WEB[ECS Fargate Web Service]
+    WEB --> RDS[(RDS PostgreSQL Multi-AZ)]
+    WEB --> REDIS[(ElastiCache Redis)]
+    WEB --> SQS[SQS Orders Queue]
+    SQS --> WORKER[ECS Fargate Worker Service]
+    WORKER --> RDS
+    ECR[ECR Web and Worker Images] --> ECS[ECS Cluster]
+    ECS --> WEB
+    ECS --> WORKER
+    BACKUP[AWS Backup] --> RDS
+    CW[CloudWatch Monitoring] --> ECS
+    S3[S3 Static Failover Page]
