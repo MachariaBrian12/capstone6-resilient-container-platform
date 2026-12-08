@@ -1,5 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Template } from 'aws-cdk-lib/assertions';
+import { Match, Template } from 'aws-cdk-lib/assertions';
 import { Capstone6ResilientContainerPlatformStack } from '../lib/capstone6-resilient-container-platform-stack';
 
 describe('Capstone 6 infrastructure', () => {
@@ -9,6 +9,53 @@ describe('Capstone 6 infrastructure', () => {
     'Capstone6TestStack',
   );
   const template = Template.fromStack(stack);
+
+  test('creates the CI/CD pipeline and build project', () => {
+    template.resourceCountIs('AWS::CodePipeline::Pipeline', 1);
+    template.resourceCountIs('AWS::CodeBuild::Project', 1);
+  });
+
+  test('configures GitHub, build, and two ECS deployment actions', () => {
+    template.hasResourceProperties('AWS::CodePipeline::Pipeline', {
+      Stages: Match.arrayWith([
+        {
+          Name: 'Source',
+          Actions: Match.arrayWith([
+            Match.objectLike({
+              Name: 'GitHub_Source',
+              ActionTypeId: {
+                Category: 'Source',
+                Owner: 'AWS',
+                Provider: 'CodeStarSourceConnection',
+                Version: '1',
+              },
+            }),
+          ]),
+        },
+        {
+          Name: 'Build',
+          Actions: Match.arrayWith([
+            Match.objectLike({
+              Name: 'Build_And_Push_Images',
+              ActionTypeId: {
+                Category: 'Build',
+                Owner: 'AWS',
+                Provider: 'CodeBuild',
+                Version: '1',
+              },
+            }),
+          ]),
+        },
+        {
+          Name: 'Deploy',
+          Actions: Match.arrayWith([
+            Match.objectLike({ Name: 'Deploy_Web_Service' }),
+            Match.objectLike({ Name: 'Deploy_Worker_Service' }),
+          ]),
+        },
+      ]),
+    });
+  });
 
   test('creates an orders queue and dead-letter queue', () => {
     template.resourceCountIs('AWS::SQS::Queue', 2);

@@ -12,6 +12,7 @@ import * as backup from 'aws-cdk-lib/aws-backup';
 import * as events from 'aws-cdk-lib/aws-events';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
+import { Capstone6Pipeline } from '../pipeline/capstone6-pipeline';
 
 export class Capstone6ResilientContainerPlatformStack extends cdk.Stack {
   public get availabilityZones(): string[] {
@@ -20,6 +21,16 @@ export class Capstone6ResilientContainerPlatformStack extends cdk.Stack {
 
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
+
+    const githubConnectionArn = new cdk.CfnParameter(
+      this,
+      'GitHubConnectionArn',
+      {
+        type: 'String',
+        description: 'ARN of the authorized GitHub CodeConnections connection',
+      },
+    );
+
 
     // --------------------------------------------------
     // NETWORK: TWO AVAILABILITY ZONES
@@ -512,6 +523,19 @@ export class Capstone6ResilientContainerPlatformStack extends cdk.Stack {
 
     // --------------------------------------------------
     // --------------------------------------------------
+    // --------------------------------------------------
+    // CI/CD PIPELINE
+    // --------------------------------------------------
+
+    new Capstone6Pipeline(this, 'Capstone6Pipeline', {
+      connectionArn: githubConnectionArn.valueAsString,
+      webRepository,
+      workerRepository,
+      cluster,
+      webService,
+      workerService,
+    });
+
     // ECS SERVICE AUTOSCALING
     // --------------------------------------------------
 
